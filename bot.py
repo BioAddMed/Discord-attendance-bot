@@ -117,15 +117,19 @@ async def on_reaction_add(reaction, user):
     if str(reaction.emoji) == "✅":
         user_responses[user.id] = {"response": "yes", "reason": None}
     elif str(reaction.emoji) == "❌":
+        # NAJPIERW zapisz jako nieobecnego z domyślnym powodem
+        user_responses[user.id] = {"response": "no", "reason": "brak powodu"}
+        
         try:
-            await user.send("Hej! Zaznaczyłeś, że nie będziesz na spotkaniu. Podaj krótko powód:")
+            await user.send("Hej! Zaznaczyłeś, że nie będziesz na spotkaniu. Podaj krótko powód (masz 30 minut):")
             def check(m):
                 return m.author == user and isinstance(m.channel, discord.DMChannel)
-            msg = await bot.wait_for("message", check=check, timeout=120)
-            user_responses[user.id] = {"response": "no", "reason": msg.content}
+            msg = await bot.wait_for("message", check=check, timeout=1800)  # 1800 sekund = 30 minut
+            # Zaktualizuj powód jeśli użytkownik odpowiedział
+            user_responses[user.id]["reason"] = msg.content
             await user.send("Dziękuję! Twój powód został zapisany.")
         except asyncio.TimeoutError:
-            await user.send("Nie otrzymałem odpowiedzi w ciągu 2 minut.")
+            await user.send("Nie otrzymałem odpowiedzi w ciągu 30 minut. Zostałeś oznaczony jako nieobecny bez podania powodu.")
         except discord.Forbidden:
             print(f"Nie mogłem wysłać DM do {user}")
 
